@@ -15,16 +15,16 @@ const distDir = path.join(rootDir, "dist");
 const cacheDir = path.join(rootDir, ".cache");
 const stagingDir = path.join(cacheDir, "webos-package");
 const appStageDir = path.join(stagingDir, "app");
-const serviceStageDir = path.join(stagingDir, "space.nuvio.webos.service");
-const pluginServiceStageDir = path.join(stagingDir, "space.nuvio.webos.plugin.service");
+const serviceStageDir = path.join(stagingDir, "com.maxstream.webos.service");
+const pluginServiceStageDir = path.join(stagingDir, "com.maxstream.webos.plugin.service");
 
-const appName = "Nuvio TV";
+const appName = "MaxStream TV";
 // LG recommends uploading two packages: 1920x1080 for UHD models and 1280x720
 // for Full HD models, whose graphics canvas stops at 1280x720.
 const DEFAULT_RESOLUTION = "1920x1080";
 const SUPPORTED_RESOLUTIONS = new Set([DEFAULT_RESOLUTION, "1280x720"]);
-const webOsServiceId = "space.nuvio.webos.service";
-const webOsPluginServiceId = "space.nuvio.webos.plugin.service";
+const webOsServiceId = "com.maxstream.webos.service";
+const webOsPluginServiceId = "com.maxstream.webos.plugin.service";
 const webOsServiceSourceDir = path.join(rootDir, "services", "webos");
 const webOsPluginServiceSourceDir = path.join(rootDir, "services", "webos", "plugin");
 const webOsRuntimeScriptPath = "assets/libs/webOSTV.js";
