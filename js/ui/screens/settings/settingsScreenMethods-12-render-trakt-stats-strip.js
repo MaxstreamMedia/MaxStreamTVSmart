@@ -183,6 +183,7 @@ export function createSettingsScreenMethods12() {
     },
     renderSection(section, model) {
       if (section.id === "account") return this.renderAccountSection(model);
+      if (section.id === "plan") return this.renderPlanSection(model);
       if (section.id === "profiles") return this.renderProfilesSection(model);
       if (section.id === "watchParty") return renderWatchPartySection.call(this);
       if (section.id === "appearance") return this.renderAppearanceSection(model);

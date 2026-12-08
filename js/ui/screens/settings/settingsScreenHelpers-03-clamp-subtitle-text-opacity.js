@@ -289,6 +289,13 @@ export const SECTION_META = [
     subtitleKey: "settings.sections.account.subtitle"
   },
   {
+    id: "plan",
+    labelKey: "settings_plan_title",
+    label: "MaxStream Plan",
+    subtitleKey: "settings_plan_description",
+    subtitle: "View your active plan, profile slots, and add-on access"
+  },
+  {
     id: "profiles",
     labelKey: "settings.sections.profiles.label",
     subtitleKey: "settings.sections.profiles.subtitle"

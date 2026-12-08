@@ -1,5 +1,6 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./settingsScreenContext.js";
+import { EntitlementService } from "../../../core/billing/entitlementService.js";
 
 export function createSettingsScreenMethods04() {
   const { Router, AuthManager, renderLoadingIndicator, SECTION_META, ROW_ICONS, t, escapeHtml, iconSvg } = internals;
@@ -33,6 +34,60 @@ export function createSettingsScreenMethods04() {
             `
                 : ""
             }
+          </div>
+        `;
+    },
+    renderPlanSection() {
+      const entitlement = EntitlementService.getCurrent();
+      const planName = EntitlementService.displayPlanName(entitlement);
+      this.actionMap.set("plan:refresh", async () => {
+        await EntitlementService.refresh();
+        await this.render({ refreshModel: false });
+      });
+
+      const tiers = [
+        { code: "free", title: "Free", price: "₹0 / mo", summary: "1 profile · Managed add-ons only" },
+        { code: "base_29", title: "Base Managed", price: "₹29 / mo", summary: "1 cloud profile · Curated add-ons synced across devices" },
+        { code: "plus_39", title: "Plus (+BYOC)", price: "₹39 / mo", summary: "2 cloud profiles · Custom add-on & extension URLs enabled" },
+        { code: "family_59", title: "Family (4 Profiles)", price: "₹59 / mo", summary: "4 cloud profiles · Full cross-device sync + BYOC enabled" }
+      ];
+
+      return `
+          ${this.renderSectionHeader(SECTION_META.find((item) => item.id === "plan"))}
+          <div class="settings-group-card">
+            ${this.renderInformationRow({
+              title: "Current Plan",
+              subtitle: entitlement.is_active ? "Active MaxStream cloud profile plan" : "Free tier active",
+              value: planName
+            })}
+            ${this.renderInformationRow({
+              title: "Profile Limit",
+              value: `${entitlement.max_profiles || 1} profile(s)`
+            })}
+            ${this.renderInformationRow({
+              title: "Add-ons & Extensions",
+              value: entitlement.allow_custom_addons ? "Custom + Managed" : "Managed by MaxStream"
+            })}
+            ${this.renderActionRow({
+              focusKey: "plan:refresh",
+              title: "Refresh Plan Status",
+              subtitle: "Sync your latest plan and profile limits",
+              value: "Refresh"
+            })}
+          </div>
+          <div class="settings-group-card">
+            ${tiers
+              .map((tier) => {
+                const isCurrent =
+                  String(entitlement.plan_code || "").toLowerCase() === tier.code ||
+                  (!entitlement.is_active && tier.code === "free");
+                return this.renderInformationRow({
+                  title: tier.title,
+                  subtitle: tier.summary,
+                  value: isCurrent ? `${tier.price} · Current` : tier.price
+                });
+              })
+              .join("")}
           </div>
         `;
     },
