@@ -1,6 +1,6 @@
 import { withRequestTimeout } from "../network/requestTimeout.js";
 
-const LATEST_RELEASE_URL = "https://api.github.com/repos/NuvioMedia/NuvioTVSmart/releases/latest";
+const LATEST_RELEASE_URL = "https://api.github.com/repos/MaxstreamMedia/MaxStreamTVSmart/releases/latest";
 const DEFAULT_TIMEOUT_MS = 8000;
 const DEFAULT_RETRY_DELAY_MS = 2000;
 const DEFAULT_MAX_ATTEMPTS = 2;
@@ -67,7 +67,7 @@ export function parseWebosPackage(release, tag) {
   const asset = assets.find((item) => names.has(item?.name));
   const url = String(asset?.browser_download_url || "");
   const digest = String(asset?.digest || "").match(/^sha256:([0-9a-f]{64})$/i);
-  if (!digest || !/^https:\/\/github\.com\/NuvioMedia\//i.test(url)) {
+  if (!digest || !/^https:\/\/github\.com\/MaxstreamMedia\//i.test(url)) {
     return null;
   }
   return { url, sha256: digest[1].toLowerCase() };
