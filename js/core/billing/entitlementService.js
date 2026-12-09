@@ -44,6 +44,10 @@ export const EntitlementService = {
     return cachedEntitlement;
   },
 
+  isAdmin(entitlement = cachedEntitlement) {
+    return Boolean(entitlement?.is_active && String(entitlement?.plan_code || "").toLowerCase() === "admin");
+  },
+
   displayPlanName(entitlement = cachedEntitlement) {
     switch (String(entitlement?.plan_code || "free").toLowerCase()) {
       case "base_29":

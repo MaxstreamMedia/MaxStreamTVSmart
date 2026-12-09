@@ -46,11 +46,46 @@ export function createSettingsScreenMethods04() {
       });
 
       const tiers = [
-        { code: "free", title: "Free", price: "₹0 / mo", summary: "1 profile · Managed add-ons only" },
-        { code: "base_29", title: "Base Managed", price: "₹29 / mo", summary: "1 cloud profile · Curated add-ons synced across devices" },
-        { code: "plus_39", title: "Plus (+BYOC)", price: "₹39 / mo", summary: "2 cloud profiles · Custom add-on & extension URLs enabled" },
-        { code: "family_59", title: "Family (4 Profiles)", price: "₹59 / mo", summary: "4 cloud profiles · Full cross-device sync + BYOC enabled" }
+        {
+          code: "free",
+          title: "Free",
+          price: "₹0 / mo",
+          summary: "1 profile · Basic access",
+          features: ["1 local & cloud profile", "Managed catalog & playback"]
+        },
+        {
+          code: "base_29",
+          title: "Base Managed",
+          price: "₹29 / mo",
+          summary: "1 cloud profile · Managed sync",
+          features: ["1 managed cloud profile", "Curated sources synced across devices"]
+        },
+        {
+          code: "plus_39",
+          title: "Plus (+BYOC)",
+          price: "₹39 / mo",
+          summary: "2 cloud profiles · Custom sources",
+          features: ["Up to 2 synced cloud profiles", "Curated + custom BYOC source support"]
+        },
+        {
+          code: "family_59",
+          title: "Family (4 Profiles)",
+          price: "₹59 / mo",
+          summary: "4 cloud profiles · Full family sync",
+          features: ["Up to 4 synced cloud profiles with PIN lock", "Priority cloud sync across all devices"]
+        }
       ];
+
+      if (!this.expandedPlanCode) {
+        this.expandedPlanCode = String(entitlement.plan_code || "free").toLowerCase();
+      }
+
+      tiers.forEach((tier) => {
+        this.actionMap.set(`plan:tier:${tier.code}`, async () => {
+          this.expandedPlanCode = this.expandedPlanCode === tier.code ? "" : tier.code;
+          await this.render({ refreshModel: false });
+        });
+      });
 
       return `
           ${this.renderSectionHeader(SECTION_META.find((item) => item.id === "plan"))}
@@ -65,8 +100,8 @@ export function createSettingsScreenMethods04() {
               value: `${entitlement.max_profiles || 1} profile(s)`
             })}
             ${this.renderInformationRow({
-              title: "Add-ons & Extensions",
-              value: entitlement.allow_custom_addons ? "Custom + Managed" : "Managed by MaxStream"
+              title: "Sync Mode",
+              value: entitlement.allow_custom_addons || EntitlementService.isAdmin(entitlement) ? "Custom + Managed" : "Managed Cloud"
             })}
             ${this.renderActionRow({
               focusKey: "plan:refresh",
@@ -81,10 +116,16 @@ export function createSettingsScreenMethods04() {
                 const isCurrent =
                   String(entitlement.plan_code || "").toLowerCase() === tier.code ||
                   (!entitlement.is_active && tier.code === "free");
-                return this.renderInformationRow({
-                  title: tier.title,
-                  subtitle: tier.summary,
-                  value: isCurrent ? `${tier.price} · Current` : tier.price
+                const isExpanded = this.expandedPlanCode === tier.code;
+                const bodyHtml = tier.features
+                  .map((f) => this.renderInformationRow({ title: f, value: "Included" }))
+                  .join("");
+                return this.renderCollapsibleRow({
+                  focusKey: `plan:tier:${tier.code}`,
+                  title: isCurrent ? `${tier.title} · Current` : tier.title,
+                  subtitle: `${tier.price} · ${tier.summary}`,
+                  expanded: isExpanded,
+                  bodyHtml
                 });
               })
               .join("")}
