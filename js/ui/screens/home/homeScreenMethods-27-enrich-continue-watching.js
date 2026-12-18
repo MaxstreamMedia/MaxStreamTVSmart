@@ -286,28 +286,64 @@ export function createHomeScreenMethods27() {
       return lookupPromise;
     },
     pickHeroItem(rows) {
-      for (const row of rows) {
-        const first = row.result?.data?.items?.[0];
-        if (first) {
-          return normalizeHomeRowItem(row, first);
-        }
-      }
-      return null;
+      const candidates = this.collectHeroCandidates(rows);
+      return candidates[0] || null;
     },
     collectHeroCandidates(rows) {
-      const flat = [];
       const selectedKeys = new Set(this.layoutPrefs?.heroCatalogKeys || []);
-      const eligibleRows = selectedKeys.size ? (rows || []).filter((row) => selectedKeys.has(String(row?.homeCatalogKey || ""))) : rows;
+      const eligibleRows = selectedKeys.size ? (rows || []).filter((row) => selectedKeys.has(String(row?.homeCatalogKey || ""))) : (rows || []);
+      const watchedSet = this.watchedIds instanceof Set ? this.watchedIds : new Set(Array.isArray(this.watchedIds) ? this.watchedIds : []);
+      const seenIds = new Set();
+      const all = [];
+      const indianMarkers = ["india", "indian", "hindi", "bollywood", "bharat", "desicine", "mediafusion", "indiastreams", "tollywood", "kollywood", "punjabi", "tamil", "telugu", "malayalam"];
+      const currentYear = new Date().getFullYear();
+
       eligibleRows.forEach((row) => {
-        (row?.result?.data?.items || []).slice(0, 4).forEach((item) => {
+        const rowSource = `${row?.addonName || ""} ${row?.catalogName || ""} ${row?.homeCatalogKey || ""}`.toLowerCase();
+        const rowIsIndian = indianMarkers.some((m) => rowSource.includes(m));
+        (row?.result?.data?.items || []).slice(0, 12).forEach((item) => {
           const normalized = normalizeHomeRowItem(row, item);
-          if (!normalized?.id || flat.some((entry) => entry.id === normalized.id)) {
-            return;
-          }
-          flat.push(normalized);
+          if (!normalized?.id || seenIds.has(normalized.id)) return;
+          seenIds.add(normalized.id);
+          const lang = String(normalized.language || "").toLowerCase();
+          const genres = Array.isArray(normalized.genres) ? normalized.genres.join(" ").toLowerCase() : "";
+          const isIndian = rowIsIndian || /\b(hi|hin|hindi|ta|te|ml|pa|bn)\b/.test(lang) || genres.includes("bollywood") || genres.includes("indian");
+          const yearMatch = String(normalized.releaseInfo || normalized.released || "").match(/(19|20)\d{2}/);
+          const year = yearMatch ? Number(yearMatch[0]) : null;
+          const isRecent = year != null && year >= currentYear - 2;
+          all.push({ item: normalized, isIndian, isRecent });
         });
       });
-      return flat.slice(0, 10);
+
+      const unwatched = watchedSet.size ? all.filter((entry) => !watchedSet.has(entry.item.id)) : all;
+      const pool = unwatched.length ? unwatched : all;
+      const shuffleInPlace = (arr) => {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      };
+      const buckets = [
+        shuffleInPlace(pool.filter((e) => e.isIndian && e.isRecent).map((e) => e.item)),
+        shuffleInPlace(pool.filter((e) => !e.isIndian && e.isRecent).map((e) => e.item)),
+        shuffleInPlace(pool.filter((e) => e.isIndian && !e.isRecent).map((e) => e.item)),
+        shuffleInPlace(pool.filter((e) => !e.isIndian && !e.isRecent).map((e) => e.item)),
+      ].filter((b) => b.length > 0);
+
+      const mixed = [];
+      const indices = buckets.map(() => 0);
+      let progress = true;
+      while (mixed.length < 10 && progress) {
+        progress = false;
+        for (let b = 0; b < buckets.length && mixed.length < 10; b++) {
+          if (indices[b] < buckets[b].length) {
+            mixed.push(buckets[b][indices[b]++]);
+            progress = true;
+          }
+        }
+      }
+      return shuffleInPlace(mixed);
     },
     async enrichHero(baseHero = null) {
       const nextBaseHero = baseHero || this.pickHeroItem(this.rows);
